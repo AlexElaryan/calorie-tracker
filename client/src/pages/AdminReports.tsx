@@ -300,7 +300,7 @@ export default function AdminReports() {
         }}
       >
         <MetricCard
-          label="Calories · current 7 days"
+          label="Calories added · current 7 days"
           value={formatCalories(current.totalCalories)}
           caption={`${formatPeriod(current)} · ${formatChange(
             changes.totalCalories,
@@ -309,7 +309,7 @@ export default function AdminReports() {
           icon={<RestaurantOutlined />}
         />
         <MetricCard
-          label="Food entries · current 7 days"
+          label="Entries added · current 7 days"
           value={countFormatter.format(current.entryCount)}
           caption={formatChange(changes.entryCount, (value) =>
             countFormatter.format(value),
@@ -325,7 +325,7 @@ export default function AdminReports() {
           icon={<GroupsOutlined />}
         />
         <MetricCard
-          label="Avg calories per active user"
+          label="Avg calories per regular user · current 7 days"
           value={formatCalories(current.averageCaloriesPerUser)}
           caption={formatChange(
             changes.averageCaloriesPerUser,
@@ -352,7 +352,7 @@ export default function AdminReports() {
         <Box sx={{ mb: 2.5 }}>
           <Typography variant="h6">Calories: current vs previous period</Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mt: 0.4 }}>
-            Total calories consumed by regular users in each seven-day period.
+            Calories added by regular users in each seven-day period.
           </Typography>
         </Box>
         <Stack spacing={2.25}>
@@ -406,7 +406,7 @@ export default function AdminReports() {
         sx={{ p: { xs: 2, sm: 3 }, borderColor: "divider", borderRadius: 3.5 }}
       >
         <Box sx={{ mb: 2.5 }}>
-          <Typography variant="h6">Daily calories · current 7 days</Typography>
+          <Typography variant="h6">Daily calories added · current 7 days</Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mt: 0.4 }}>
             Daily totals include zero-activity days and follow the reporting
             timezone.
@@ -477,8 +477,8 @@ export default function AdminReports() {
         <Box sx={{ mb: 2.5 }}>
           <Typography variant="h6">Per-user calorie statistics</Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mt: 0.4 }}>
-            Totals cover {formatPeriod(current)}. Daily averages divide by
-            seven and include users with no entries.
+            Totals cover entries added {formatPeriod(current)}. Daily averages
+            divide by seven and include users with no entries.
           </Typography>
         </Box>
         <TableContainer>

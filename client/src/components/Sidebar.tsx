@@ -22,6 +22,8 @@ interface SidebarProps {
   mobileOpen: boolean;
   onClose: () => void;
   activePage: AppPage;
+  isAdmin: boolean;
+  userName: string | null;
   onNavigate: (page: AppPage) => void;
   drawerWidth: number;
 }
@@ -40,9 +42,15 @@ export default function Sidebar({
   mobileOpen,
   onClose,
   activePage,
+  isAdmin,
+  userName,
   onNavigate,
   drawerWidth,
 }: SidebarProps) {
+  const visibleNavigationItems = isAdmin
+    ? navigationItems
+    : navigationItems.filter((item) => item.id === "dashboard");
+  
   const content = (
     <Box
       component="nav"
@@ -96,7 +104,7 @@ export default function Sidebar({
         WORKSPACE
       </Typography>
       <List disablePadding>
-        {navigationItems.map((item) => (
+        {visibleNavigationItems.map((item) => (
           <ListItemButton
             key={item.id}
             selected={activePage === item.id}
@@ -159,14 +167,14 @@ export default function Sidebar({
             fontWeight: 700,
           }}
         >
-          NW
+          {userName?.trim().charAt(0).toUpperCase() || "U"}
         </Avatar>
         <Box sx={{ minWidth: 0 }}>
           <Typography variant="body2" noWrap sx={{ fontWeight: 700 }}>
-            Nutrition workspace
+            {userName ?? "Account"}
           </Typography>
           <Typography variant="caption" color="text.secondary" noWrap>
-            Calorie tracker
+            {isAdmin ? "Administrator" : "Personal account"}
           </Typography>
         </Box>
       </Paper>

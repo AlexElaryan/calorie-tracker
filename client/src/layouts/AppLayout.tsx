@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { Box } from "@mui/material";
 import Header from "../components/Header";
 import Sidebar from "../components/Sidebar";
+import type { AuthUser } from "../types/auth";
 import type { AppPage } from "../types/navigation";
 
 const drawerWidth = 256;
@@ -9,12 +10,16 @@ const drawerWidth = 256;
 interface AppLayoutProps {
   children: ReactNode;
   activePage: AppPage;
+  currentUser: AuthUser | null;
+  isAdmin: boolean;
   onNavigate: (page: AppPage) => void;
 }
 
 export default function AppLayout({
   children,
   activePage,
+  currentUser,
+  isAdmin,
   onNavigate,
 }: AppLayoutProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -25,6 +30,8 @@ export default function AppLayout({
         mobileOpen={mobileOpen}
         onClose={() => setMobileOpen(false)}
         activePage={activePage}
+        isAdmin={isAdmin}
+        userName={currentUser?.name ?? null}
         onNavigate={onNavigate}
         drawerWidth={drawerWidth}
       />
@@ -39,6 +46,7 @@ export default function AppLayout({
         <Header
           onMenuClick={() => setMobileOpen(true)}
           activePage={activePage}
+          userName={currentUser?.name ?? null}
         />
         <Box
           sx={{

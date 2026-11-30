@@ -13,6 +13,7 @@ import type { AppPage } from "../types/navigation";
 interface HeaderProps {
   onMenuClick: () => void;
   activePage: AppPage;
+  userName: string | null;
 }
 
 const todayLabel = new Intl.DateTimeFormat("en-US", {
@@ -21,7 +22,11 @@ const todayLabel = new Intl.DateTimeFormat("en-US", {
   year: "numeric",
 }).format(new Date());
 
-export default function Header({ onMenuClick, activePage }: HeaderProps) {
+export default function Header({
+  onMenuClick,
+  activePage,
+  userName,
+}: HeaderProps) {
   const isAdminView = activePage !== "dashboard";
 
   return (
@@ -100,7 +105,7 @@ export default function Header({ onMenuClick, activePage }: HeaderProps) {
             </Typography>
           </Stack>
           <Avatar
-            aria-label={isAdminView ? "Demo Admin" : "Alex Morgan"}
+            aria-label={userName ?? "Account"}
             sx={{
               width: 38,
               height: 38,
@@ -110,7 +115,7 @@ export default function Header({ onMenuClick, activePage }: HeaderProps) {
               fontWeight: 700,
             }}
           >
-            {isAdminView ? "DA" : "AM"}
+            {userName?.trim().charAt(0).toUpperCase() || "U"}
           </Avatar>
         </Stack>
       </Toolbar>

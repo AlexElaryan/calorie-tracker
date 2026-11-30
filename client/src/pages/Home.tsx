@@ -16,7 +16,6 @@ import {
 } from "@mui/material";
 import AccessTimeOutlined from "@mui/icons-material/AccessTimeOutlined";
 import RestaurantOutlined from "@mui/icons-material/RestaurantOutlined";
-import { getCurrentUser } from "../api/auth";
 import {
   createFoodEntry,
   deleteFoodEntry,
@@ -42,6 +41,12 @@ interface SnapshotMetricProps {
   label: string;
   value: string;
   caption: string;
+}
+
+interface HomeProps {
+  currentUser: AuthUser | null;
+  userLoading: boolean;
+  userError: string | null;
 }
 
 function SnapshotMetric({ icon, label, value, caption }: SnapshotMetricProps) {
@@ -86,7 +91,11 @@ function greetingForHour(hour: number): string {
   return "Good evening";
 }
 
-export default function Home() {
+export default function Home({
+  currentUser,
+  userLoading,
+  userError,
+}: HomeProps) {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [entries, setEntries] = useState<FoodEntry[]>([]);
   const [entriesLoading, setEntriesLoading] = useState(true);
@@ -98,42 +107,7 @@ export default function Home() {
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const deleteInProgressRef = useRef(false);
-  const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
-  const [userLoading, setUserLoading] = useState(true);
-  const [userError, setUserError] = useState<string | null>(null);
   const dailyGoal = currentUser?.calorieLimit ?? 2100;
-
-  useEffect(() => {
-    let isActive = true;
-
-    async function loadUser(): Promise<void> {
-      try {
-        const user = await getCurrentUser();
-
-        if (isActive) {
-          setCurrentUser(user);
-        }
-      } catch (error) {
-        if (isActive) {
-          setUserError(
-            error instanceof Error && error.message.trim()
-              ? error.message
-              : "Unable to load your account. Please try again.",
-          );
-        }
-      } finally {
-        if (isActive) {
-          setUserLoading(false);
-        }
-      }
-    }
-
-    void loadUser();
-
-    return () => {
-      isActive = false;
-    };
-  }, []);
 
   useEffect(() => {
     let isActive = true;
@@ -166,34 +140,6 @@ export default function Home() {
       isActive = false;
     };
   }, []);
-
-  //  useEffect(() => {
-  //   console.log(2)
-  //   if (currentUser) {
-  //     console.log(1)
-  //     setEntriesLoading(true);
-  //   } else {
-  //     return;
-  //   }
-
-  //   async function loadEntries(): Promise<void> {
-  //     try {
-  //       const loadedEntries = await getFoodEntries();
-  //       loadedEntries ?? setEntries(loadedEntries);
-  //     } catch (error) {
-  //       setEntriesError(
-  //         error instanceof Error && error.message.trim()
-  //           ? error.message
-  //           : "Unable to load food entries. Please try again.",
-  //       );
-  //     } finally {
-  //       setEntriesLoading(false);
-  //     }
-  //   }
-
-  //   void loadEntries();
-  // }, [currentUser]);
-
 
   function openAddDialog(): void {
     if (!currentUser) return;
@@ -282,6 +228,35 @@ export default function Home() {
 
   return (
     <Stack id="dashboard" spacing={{ xs: 3, sm: 3.5 }}>
+      {userLoading && (
+        <Alert severity="info" variant="outlined">
+          Loading your account…
+        </Alert>
+      )}
+      {userError && (
+        <Alert severity="error" variant="outlined">
+          {userError}
+        </Alert>
+      )}
+      {entriesLoading && (
+        <Alert severity="info" variant="outlined">
+          Loading your food entries…
+        </Alert>
+      )}
+      {entriesError && (
+        <Alert severity="error" variant="outlined">
+          {entriesError}
+        </Alert>
+      )}
+
+      <FoodEntriesTable
+        entries={filteredEntries}
+        onAddEntry={openAddDialog}
+        onEditEntry={openEditDialog}
+        onDeleteEntry={setEntryToDelete}
+        showAddButton={Boolean(currentUser) && !entriesLoading}
+      />
+
       <Box>
         <Typography
           variant="overline"
@@ -303,27 +278,6 @@ export default function Home() {
             : "Here’s your nutrition snapshot for today."}
         </Typography>
       </Box>
-
-      {userLoading && (
-        <Alert severity="info" variant="outlined">
-          Loading your account…
-        </Alert>
-      )}
-      {userError && (
-        <Alert severity="error" variant="outlined">
-          {userError}
-        </Alert>
-      )}
-      {entriesLoading && (
-        <Alert severity="info" variant="outlined">
-          Loading your food entries…
-        </Alert>
-      )}
-      {entriesError && (
-        <Alert severity="error" variant="outlined">
-          {entriesError}
-        </Alert>
-      )}
 
       <DateRangeFilter
         startDate={startDate}
@@ -381,13 +335,6 @@ export default function Home() {
         </Paper>
       </Box>
 
-      <FoodEntriesTable
-        entries={filteredEntries}
-        onAddEntry={openAddDialog}
-        onEditEntry={openEditDialog}
-        onDeleteEntry={setEntryToDelete}
-        showAddButton={Boolean(currentUser) && !entriesLoading}
-      />
       <FoodEntryDialog
         open={dialogOpen}
         onClose={closeEntryDialog}

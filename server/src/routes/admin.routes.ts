@@ -255,14 +255,19 @@ router.get("/reports", authenticate, requireAdmin, async (req, res) => {
                  SELECT entry.id,
                         entry.user_id,
                         entry.calories,
-                        entry.consumed_at
+                        entry.created_at
                  FROM food_entries AS entry
                  JOIN users AS regular_user
                    ON regular_user.id = entry.user_id
                   AND regular_user.role = 'user'
                  CROSS JOIN bounds
-                 WHERE entry.consumed_at >= bounds.previous_start
-                   AND entry.consumed_at < bounds.current_end
+                 WHERE entry.created_at >= bounds.previous_start
+                   AND entry.created_at < bounds.current_end
+             ),
+             regular_user_count AS (
+                 SELECT COUNT(*)::numeric AS user_count
+                 FROM users
+                 WHERE role = 'user'
              ),
              period_stats AS (
                  SELECT report_window.period,
@@ -273,13 +278,16 @@ router.get("/reports", authenticate, requireAdmin, async (req, res) => {
                         COUNT(DISTINCT entry.user_id)::integer AS active_users,
                         COALESCE(
                             SUM(entry.calories) /
-                                NULLIF(COUNT(DISTINCT entry.user_id), 0),
+                                NULLIF(
+                                    (SELECT user_count FROM regular_user_count),
+                                    0
+                                ),
                             0
                         )::numeric AS average_calories_per_user
                  FROM period_windows AS report_window
                  LEFT JOIN report_entries AS entry
-                   ON entry.consumed_at >= report_window.start_at
-                  AND entry.consumed_at < report_window.end_at
+                   ON entry.created_at >= report_window.start_at
+                  AND entry.created_at < report_window.end_at
                  GROUP BY report_window.period,
                           report_window.from_date,
                           report_window.to_date,
@@ -308,8 +316,8 @@ router.get("/reports", authenticate, requireAdmin, async (req, res) => {
                  CROSS JOIN bounds
                  LEFT JOIN report_entries AS entry
                    ON entry.user_id = regular_user.id
-                  AND entry.consumed_at >= bounds.current_start
-                  AND entry.consumed_at < bounds.current_end
+                  AND entry.created_at >= bounds.current_start
+                  AND entry.created_at < bounds.current_end
                  WHERE regular_user.role = 'user'
                  GROUP BY regular_user.id, regular_user.name
              ),
@@ -330,9 +338,9 @@ router.get("/reports", authenticate, requireAdmin, async (req, res) => {
                         COUNT(DISTINCT entry.user_id)::integer AS active_users
                  FROM calendar_days AS calendar
                  LEFT JOIN report_entries AS entry
-                   ON entry.consumed_at >=
+                   ON entry.created_at >=
                       (calendar.report_date::timestamp AT TIME ZONE calendar.timezone)
-                  AND entry.consumed_at <
+                  AND entry.created_at <
                       ((calendar.report_date + 1)::timestamp AT TIME ZONE calendar.timezone)
                  GROUP BY calendar.report_date
              )

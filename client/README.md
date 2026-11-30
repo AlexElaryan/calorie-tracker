@@ -6,11 +6,12 @@ limitation, see the [project README](../README.md).
 
 ## Local development
 
-Create `client/.env.local` with `VITE_API_URL`, `VITE_DEV_USER_TOKEN`, and
-`VITE_DEV_ADMIN_TOKEN`. The two token values must match the corresponding
-server-side development tokens. Vite development mode sends these Bearer
-tokens to the API; they are deliberately unavailable in production builds.
-They are not a production authentication mechanism.
+Create `client/.env.local` with `VITE_API_URL` and `VITE_DEV_USER_TOKEN`.
+Choose one server-side token: the regular-user token for the user dashboard or
+the admin token for an administrator demo. The client sends only this selected
+Bearer token to every API endpoint, and the server enforces its role. Vite
+development mode exposes the selected token to the browser; it is deliberately
+unavailable in production builds and is not production authentication.
 
 Available commands:
 

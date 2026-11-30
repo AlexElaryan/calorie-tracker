@@ -1,4 +1,4 @@
-import { adminApiRequest } from "./client";
+import { apiRequest } from "./client";
 import type { FoodEntry, FoodEntryUser } from "../types/foodEntry";
 import type { UserRole } from "../types/auth";
 import { getMealForDate } from "../utils/foodEntries";
@@ -145,7 +145,7 @@ export async function getAllFoodEntries(
   }
   if (filters.search) params.set("search", filters.search);
 
-  const response = await adminApiRequest<AdminFoodEntriesResponse>(
+  const response = await apiRequest<AdminFoodEntriesResponse>(
     `/api/admin/food-entries?${params.toString()}`,
   );
   return {
@@ -155,7 +155,7 @@ export async function getAllFoodEntries(
 }
 
 export async function getAdminUsers(): Promise<AdminUser[]> {
-  const response = await adminApiRequest<AdminUsersResponse>("/api/admin/users");
+  const response = await apiRequest<AdminUsersResponse>("/api/admin/users");
   return response.users;
 }
 
@@ -165,7 +165,7 @@ export async function getAdminReports(
   const params = new URLSearchParams({
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
   });
-  return adminApiRequest<AdminReportsResponse>(
+  return apiRequest<AdminReportsResponse>(
     `/api/admin/reports?${params.toString()}`,
     { signal },
   );
@@ -174,7 +174,7 @@ export async function getAdminReports(
 export async function createAdminFoodEntry(
   input: AdminFoodEntryInput,
 ): Promise<FoodEntry> {
-  const response = await adminApiRequest<FoodEntryResult>(
+  const response = await apiRequest<FoodEntryResult>(
     "/api/admin/food-entries",
     {
       method: "POST",
@@ -201,7 +201,7 @@ export async function updateAdminFoodEntry(
     body.consumedAt = input.consumedAt.toISOString();
   }
 
-  const response = await adminApiRequest<FoodEntryResult>(
+  const response = await apiRequest<FoodEntryResult>(
     `/api/admin/food-entries/${encodeURIComponent(id)}`,
     {
       method: "PATCH",
@@ -212,7 +212,7 @@ export async function updateAdminFoodEntry(
 }
 
 export async function deleteAdminFoodEntry(id: string): Promise<void> {
-  await adminApiRequest<void>(
+  await apiRequest<void>(
     `/api/admin/food-entries/${encodeURIComponent(id)}`,
     { method: "DELETE" },
   );
