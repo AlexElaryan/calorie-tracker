@@ -1,32 +1,27 @@
-# React + TypeScript + Vite
+# Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+The React/Vite client uses the API at `VITE_API_URL`. For complete local setup,
+database initialization, API details, and the development-authentication
+limitation, see the [project README](../README.md).
 
-Currently, two official plugins are available:
+## Local development
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Create `client/.env.local` with `VITE_API_URL`, `VITE_DEV_USER_TOKEN`, and
+`VITE_DEV_ADMIN_TOKEN`. The two token values must match the corresponding
+server-side development tokens. Vite development mode sends these Bearer
+tokens to the API; they are deliberately unavailable in production builds.
+They are not a production authentication mechanism.
 
-## React Compiler
+Available commands:
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```sh
+npm run dev
+npm run build
+npm test
+npm run lint
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+The Home page loads the authenticated user and that user's food entries.
+Food-entry requests are scoped to the authenticated user by the API. USDA
+search uses the server-side `FDC_API_KEY`; the key is never sent by the client.
+Administrator views load user, entry, and report data from the protected API.

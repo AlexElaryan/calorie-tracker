@@ -82,7 +82,11 @@ export default function FoodEntriesTable({
               variant="contained"
               startIcon={<AddIcon />}
               onClick={onAddEntry}
-              sx={{ flexShrink: 0, borderRadius: 2 }}
+              sx={{
+                flexShrink: 0,
+                borderRadius: 2,
+                height: 31
+              }}
             >
               Add entry
             </Button>
@@ -94,6 +98,7 @@ export default function FoodEntriesTable({
               bgcolor: "primary.light",
               color: "primary.dark",
               fontWeight: 700,
+              height: 31
             }}
           />
         </Box>

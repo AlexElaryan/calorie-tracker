@@ -1,7 +1,14 @@
 import type { ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Alert,
   Box,
+  Button,
+  CircularProgress,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
   Divider,
   Paper,
   Stack,
@@ -9,29 +16,32 @@ import {
 } from "@mui/material";
 import AccessTimeOutlined from "@mui/icons-material/AccessTimeOutlined";
 import RestaurantOutlined from "@mui/icons-material/RestaurantOutlined";
+import { getCurrentUser } from "../api/auth";
+import {
+  createFoodEntry,
+  deleteFoodEntry,
+  getFoodEntries,
+  updateFoodEntry,
+} from "../api/foodEntries";
 import CalorieSummary from "../components/CalorieSummary";
-import FoodEntriesTable from "../components/FoodEntriesTable";
+import CalorieLimitWarning from "../components/CalorieLimitWarning";
 import DateRangeFilter from "../components/DateRangeFilter";
-import { mockFoodEntries } from "../data/mockFoodEntries";
-import { currentMockUser } from "../data/mockUsers";
-import { useState } from "react";
+import FoodEntriesTable from "../components/FoodEntriesTable";
 import FoodEntryDialog from "../components/FoodEntryDialog";
-import type { FoodEntry, FoodEntryDraft, MealType } from "../types/foodEntry";
+import type { AuthUser } from "../types/auth";
+import type { FoodEntry, FoodEntryDraft } from "../types/foodEntry";
+import {
+  filterFoodEntries,
+  getCalorieSummaryEntries,
+  getExceededCalorieDays,
+  localDateKey,
+} from "../utils/foodEntries";
 
 interface SnapshotMetricProps {
   icon: ReactNode;
   label: string;
   value: string;
   caption: string;
-}
-
-const dailyGoal = 2100;
-
-function localDateKey(date: Date): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
 }
 
 function SnapshotMetric({ icon, label, value, caption }: SnapshotMetricProps) {
@@ -76,22 +86,117 @@ function greetingForHour(hour: number): string {
   return "Good evening";
 }
 
-function mealForTime(date: Date): MealType {
-  const hour = date.getHours();
-  if (hour < 11) return "Breakfast";
-  if (hour < 15) return "Lunch";
-  if (hour < 18) return "Snack";
-  return "Dinner";
-}
-
 export default function Home() {
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [entries, setEntries] = useState(mockFoodEntries);
+  const [entries, setEntries] = useState<FoodEntry[]>([]);
+  const [entriesLoading, setEntriesLoading] = useState(true);
+  const [entriesError, setEntriesError] = useState<string | null>(null);
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [editingEntry, setEditingEntry] = useState<FoodEntry | null>(null);
+  const [entryToDelete, setEntryToDelete] = useState<FoodEntry | null>(null);
+  const [deleteLoading, setDeleteLoading] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const deleteInProgressRef = useRef(false);
+  const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
+  const [userLoading, setUserLoading] = useState(true);
+  const [userError, setUserError] = useState<string | null>(null);
+  const dailyGoal = currentUser?.calorieLimit ?? 2100;
+
+  useEffect(() => {
+    let isActive = true;
+
+    async function loadUser(): Promise<void> {
+      try {
+        const user = await getCurrentUser();
+
+        if (isActive) {
+          setCurrentUser(user);
+        }
+      } catch (error) {
+        if (isActive) {
+          setUserError(
+            error instanceof Error && error.message.trim()
+              ? error.message
+              : "Unable to load your account. Please try again.",
+          );
+        }
+      } finally {
+        if (isActive) {
+          setUserLoading(false);
+        }
+      }
+    }
+
+    void loadUser();
+
+    return () => {
+      isActive = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let isActive = true;
+
+    async function loadEntries(): Promise<void> {
+      try {
+        const loadedEntries = await getFoodEntries();
+
+        if (isActive) {
+          setEntries(loadedEntries);
+        }
+      } catch (error) {
+        if (isActive) {
+          setEntriesError(
+            error instanceof Error && error.message.trim()
+              ? error.message
+              : "Unable to load food entries. Please try again.",
+          );
+        }
+      } finally {
+        if (isActive) {
+          setEntriesLoading(false);
+        }
+      }
+    }
+
+    void loadEntries();
+
+    return () => {
+      isActive = false;
+    };
+  }, []);
+
+  //  useEffect(() => {
+  //   console.log(2)
+  //   if (currentUser) {
+  //     console.log(1)
+  //     setEntriesLoading(true);
+  //   } else {
+  //     return;
+  //   }
+
+  //   async function loadEntries(): Promise<void> {
+  //     try {
+  //       const loadedEntries = await getFoodEntries();
+  //       loadedEntries ?? setEntries(loadedEntries);
+  //     } catch (error) {
+  //       setEntriesError(
+  //         error instanceof Error && error.message.trim()
+  //           ? error.message
+  //           : "Unable to load food entries. Please try again.",
+  //       );
+  //     } finally {
+  //       setEntriesLoading(false);
+  //     }
+  //   }
+
+  //   void loadEntries();
+  // }, [currentUser]);
+
 
   function openAddDialog(): void {
+    if (!currentUser) return;
     setEditingEntry(null);
     setDialogOpen(true);
   }
@@ -106,56 +211,69 @@ export default function Home() {
     setEditingEntry(null);
   }
 
-  function saveEntry(draft: FoodEntryDraft): void {
-    const updatedEntry: FoodEntry = {
-      id: editingEntry?.id ?? crypto.randomUUID(),
-      userId: draft.user.id,
-      userName: draft.user.name,
+  async function saveEntry(draft: FoodEntryDraft): Promise<void> {
+    const input = {
       foodName: draft.foodName,
       calories: draft.calories,
       consumedAt: draft.consumedAt,
-      createdAt: editingEntry?.createdAt ?? new Date(),
-      meal: mealForTime(draft.consumedAt),
     };
 
-    setEntries((currentEntries) =>
-      editingEntry
-        ? currentEntries.map((entry) =>
-            entry.id === editingEntry.id ? updatedEntry : entry,
-          )
-        : [updatedEntry, ...currentEntries],
-    );
+    if (editingEntry) {
+      const updatedEntry = await updateFoodEntry(editingEntry.id, input);
+      setEntries((currentEntries) =>
+        currentEntries.map((entry) =>
+          entry.id === updatedEntry.id ? updatedEntry : entry,
+        ),
+      );
+      return;
+    }
+
+    const createdEntry = await createFoodEntry(input);
+    setEntries((currentEntries) => [createdEntry, ...currentEntries]);
   }
 
-  const filteredEntries = entries
-    .filter((entry) => {
-      const entryDate = localDateKey(entry.consumedAt);
-      return (
-        (!startDate || entryDate >= startDate) &&
-        (!endDate || entryDate <= endDate)
+  async function confirmDeleteEntry(): Promise<void> {
+    if (!entryToDelete || deleteInProgressRef.current) return;
+
+    deleteInProgressRef.current = true;
+    setDeleteLoading(true);
+    setDeleteError(null);
+    try {
+      await deleteFoodEntry(entryToDelete.id);
+      setEntries((currentEntries) =>
+        currentEntries.filter((entry) => entry.id !== entryToDelete.id),
       );
-    })
-    .sort((first, second) => second.consumedAt.getTime() - first.consumedAt.getTime());
+      setEntryToDelete(null);
+    } catch (error) {
+      setDeleteError(
+        error instanceof Error && error.message.trim()
+          ? error.message
+          : "Unable to delete this food entry. Please try again.",
+      );
+    } finally {
+      deleteInProgressRef.current = false;
+      setDeleteLoading(false);
+    }
+  }
+
+  const filteredEntries = filterFoodEntries(entries, startDate, endDate);
 
   const hasDateFilter = Boolean(startDate || endDate);
-  const caloriesConsumed = filteredEntries.reduce(
+  const now = new Date();
+  const today = localDateKey(now) ?? "";
+  const summaryEntries = getCalorieSummaryEntries(
+    entries,
+    startDate,
+    endDate,
+    today,
+  );
+  const caloriesConsumed = summaryEntries.reduce(
     (total, entry) => total + entry.calories,
     0,
   );
   const mealCount = new Set(filteredEntries.map((entry) => entry.meal)).size;
-  const datesToCheck = hasDateFilter
-    ? new Set(filteredEntries.map((entry) => localDateKey(entry.consumedAt)))
-    : new Set([localDateKey(new Date())]);
-  const dailyCalories = entries.reduce<Map<string, number>>((totals, entry) => {
-    const key = localDateKey(entry.consumedAt);
-    totals.set(key, (totals.get(key) ?? 0) + entry.calories);
-    return totals;
-  }, new Map());
-  const limitReachedDates = [...datesToCheck].filter(
-    (date) => (dailyCalories.get(date) ?? 0) >= dailyGoal,
-  );
+  const exceededDays = getExceededCalorieDays(summaryEntries, dailyGoal);
 
-  const now = new Date();
   const dateLabel = new Intl.DateTimeFormat("en-US", {
     weekday: "long",
     month: "long",
@@ -177,7 +295,7 @@ export default function Home() {
           variant="h4"
           sx={{ mt: 0.5, fontSize: { xs: 28, sm: 34 } }}
         >
-          {greetingForHour(now.getHours())}, Alex
+          {greetingForHour(now.getHours())}, {currentUser?.name ?? "there"}
         </Typography>
         <Typography color="text.secondary" sx={{ mt: 0.75 }}>
           {hasDateFilter
@@ -186,6 +304,27 @@ export default function Home() {
         </Typography>
       </Box>
 
+      {userLoading && (
+        <Alert severity="info" variant="outlined">
+          Loading your account…
+        </Alert>
+      )}
+      {userError && (
+        <Alert severity="error" variant="outlined">
+          {userError}
+        </Alert>
+      )}
+      {entriesLoading && (
+        <Alert severity="info" variant="outlined">
+          Loading your food entries…
+        </Alert>
+      )}
+      {entriesError && (
+        <Alert severity="error" variant="outlined">
+          {entriesError}
+        </Alert>
+      )}
+
       <DateRangeFilter
         startDate={startDate}
         endDate={endDate}
@@ -193,21 +332,8 @@ export default function Home() {
         onEndDateChange={setEndDate}
       />
 
-      {limitReachedDates.length > 0 && (
-        <Alert severity="warning" variant="outlined">
-          The {dailyGoal.toLocaleString()} calorie daily limit has been reached
-          on{" "}
-          {limitReachedDates
-            .map((date) =>
-              new Intl.DateTimeFormat("en-US", {
-                month: "short",
-                day: "numeric",
-                timeZone: "UTC",
-              }).format(new Date(`${date}T12:00:00Z`)),
-            )
-            .join(", ")}
-          .
-        </Alert>
+      {!userLoading && !entriesLoading && currentUser && (
+        <CalorieLimitWarning days={exceededDays} calorieLimit={dailyGoal} />
       )}
 
       <Box
@@ -220,7 +346,11 @@ export default function Home() {
           gap: 2.5,
         }}
       >
-        <CalorieSummary consumed={caloriesConsumed} dailyGoal={dailyGoal} />
+        <CalorieSummary
+          consumed={caloriesConsumed}
+          dailyGoal={dailyGoal}
+          dateFiltered={hasDateFilter}
+        />
 
         <Paper
           variant="outlined"
@@ -255,14 +385,67 @@ export default function Home() {
         entries={filteredEntries}
         onAddEntry={openAddDialog}
         onEditEntry={openEditDialog}
+        onDeleteEntry={setEntryToDelete}
+        showAddButton={Boolean(currentUser) && !entriesLoading}
       />
       <FoodEntryDialog
         open={dialogOpen}
         onClose={closeEntryDialog}
         onSave={saveEntry}
         entry={editingEntry}
-        defaultUser={currentMockUser}
+        defaultUser={currentUser ?? undefined}
       />
+      <Dialog
+        open={Boolean(entryToDelete)}
+        onClose={() => {
+          if (!deleteLoading) {
+            setEntryToDelete(null);
+            setDeleteError(null);
+          }
+        }}
+        aria-labelledby="delete-food-entry-title"
+      >
+        <DialogTitle id="delete-food-entry-title">
+          Delete food entry?
+        </DialogTitle>
+        <DialogContent>
+          <Stack spacing={2}>
+            <Typography color="text.secondary">
+              {entryToDelete
+                ? `Remove “${entryToDelete.foodName}” from your food log? This cannot be undone.`
+                : ""}
+            </Typography>
+            {deleteError && <Alert severity="error">{deleteError}</Alert>}
+          </Stack>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2.5 }}>
+          <Button
+            onClick={() => {
+              if (!deleteLoading) {
+                setEntryToDelete(null);
+                setDeleteError(null);
+              }
+            }}
+            color="inherit"
+            disabled={deleteLoading}
+          >
+            Cancel
+          </Button>
+          <Button
+            onClick={() => void confirmDeleteEntry()}
+            color="error"
+            variant="contained"
+            disabled={deleteLoading}
+            startIcon={
+              deleteLoading ? (
+                <CircularProgress size={16} color="inherit" />
+              ) : undefined
+            }
+          >
+            {deleteLoading ? "Deleting…" : "Delete entry"}
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Stack>
   );
 }

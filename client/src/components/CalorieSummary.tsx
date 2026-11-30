@@ -4,11 +4,13 @@ import LocalFireDepartmentOutlined from "@mui/icons-material/LocalFireDepartment
 interface CalorieSummaryProps {
   consumed: number;
   dailyGoal: number;
+  dateFiltered: boolean;
 }
 
 export default function CalorieSummary({
   consumed,
   dailyGoal,
+  dateFiltered,
 }: CalorieSummaryProps) {
   const remaining = Math.max(dailyGoal - consumed, 0);
   const progress = Math.min((consumed / dailyGoal) * 100, 100);
@@ -34,7 +36,7 @@ export default function CalorieSummary({
             color="text.secondary"
             sx={{ fontWeight: 700, letterSpacing: "0.08em" }}
           >
-            CALORIES CONSUMED
+            {dateFiltered ? "CALORIES IN SELECTED DATES" : "CALORIES CONSUMED"}
           </Typography>
           <Stack
             direction="row"
@@ -44,9 +46,11 @@ export default function CalorieSummary({
             <Typography variant="h4" sx={{ fontSize: { xs: 34, sm: 40 } }}>
               {consumed.toLocaleString()}
             </Typography>
-            <Typography variant="body2" color="text.secondary">
-              of {dailyGoal.toLocaleString()} kcal
-            </Typography>
+            {!dateFiltered && (
+              <Typography variant="body2" color="text.secondary">
+                of {dailyGoal.toLocaleString()} kcal
+              </Typography>
+            )}
           </Stack>
         </Box>
         <Box
@@ -65,40 +69,52 @@ export default function CalorieSummary({
         </Box>
       </Stack>
 
-      <LinearProgress
-        aria-label={`${Math.round(progress)}% of daily calorie goal`}
-        variant="determinate"
-        value={progress}
-        sx={{
-          mt: 3.25,
-          height: 9,
-          borderRadius: 5,
-          bgcolor: "#EAF0EC",
-          "& .MuiLinearProgress-bar": {
-            borderRadius: 5,
-          },
-        }}
-      />
-
-      <Stack
-        direction="row"
-        sx={{
-          mt: 1.5,
-          justifyContent: "space-between",
-          alignItems: "center",
-        }}
-      >
-        <Typography variant="body2" color="text.secondary">
-          {Math.round(progress)}% of daily goal
-        </Typography>
+      {dateFiltered ? (
         <Typography
           variant="body2"
-          color="primary.dark"
-          sx={{ fontWeight: 700 }}
+          color="text.secondary"
+          sx={{ mt: 3.25 }}
         >
-          {remaining.toLocaleString()} kcal remaining
+          Total across the selected date range
         </Typography>
-      </Stack>
+      ) : (
+        <>
+          <LinearProgress
+            aria-label={`${Math.round(progress)}% of daily calorie goal`}
+            variant="determinate"
+            value={progress}
+            sx={{
+              mt: 3.25,
+              height: 9,
+              borderRadius: 5,
+              bgcolor: "#EAF0EC",
+              "& .MuiLinearProgress-bar": {
+                borderRadius: 5,
+              },
+            }}
+          />
+
+          <Stack
+            direction="row"
+            sx={{
+              mt: 1.5,
+              justifyContent: "space-between",
+              alignItems: "center",
+            }}
+          >
+            <Typography variant="body2" color="text.secondary">
+              {Math.round(progress)}% of daily goal
+            </Typography>
+            <Typography
+              variant="body2"
+              color="primary.dark"
+              sx={{ fontWeight: 700 }}
+            >
+              {remaining.toLocaleString()} kcal remaining
+            </Typography>
+          </Stack>
+        </>
+      )}
     </Paper>
   );
 }

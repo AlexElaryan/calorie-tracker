@@ -2,6 +2,12 @@ import dotenv from "dotenv";
 
 dotenv.config();
 
+if (process.env.NODE_ENV === "production") {
+    throw new Error(
+        "Predefined Bearer token authentication is development-only; production authentication is not configured",
+    );
+}
+
 const required = (key: string): string => {
     const value = process.env[key]?.trim();
     if (!value) {
@@ -30,6 +36,7 @@ if (auth.userToken === auth.adminToken) {
 const env = {
     port,
     databaseUrl: required("DATABASE_URL"),
+    fdcApiKey: process.env.FDC_API_KEY?.trim() ?? "",
     auth,
 };
 

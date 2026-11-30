@@ -7,4 +7,8 @@ router.get("/me", authenticate, (req, res) => {
     res.status(200).json({ user: req.user });
 });
 
+router.get("/admin", authenticate, (req, res) => {
+    res.status(200).json({ user: req.user });
+});
+
 export default router;

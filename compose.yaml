@@ -6,9 +6,9 @@ services:
     environment:
       POSTGRES_DB: calorie_tracker
       POSTGRES_USER: calorie_user
-      POSTGRES_PASSWORD: calorie_dev_password
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the root .env file}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - calorie_tracker_data:/var/lib/postgresql/data
     healthcheck:

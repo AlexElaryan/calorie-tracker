@@ -159,14 +159,14 @@ export default function Sidebar({
             fontWeight: 700,
           }}
         >
-          {activePage === "dashboard" ? "AM" : "DA"}
+          NW
         </Avatar>
         <Box sx={{ minWidth: 0 }}>
           <Typography variant="body2" noWrap sx={{ fontWeight: 700 }}>
-            {activePage === "dashboard" ? "Alex Morgan" : "Demo Admin"}
+            Nutrition workspace
           </Typography>
           <Typography variant="caption" color="text.secondary" noWrap>
-            {activePage === "dashboard" ? "Personal account" : "Mock admin workspace"}
+            Calorie tracker
           </Typography>
         </Box>
       </Paper>
